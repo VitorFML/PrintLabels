@@ -1,0 +1,394 @@
+[
+    {
+        "id": "3749317309458358",
+        "type": "tab",
+        "label": "EMOTORS IMPRESSAO ETIQUETAS",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "9587ef350795b0d4",
+        "type": "http in",
+        "z": "3749317309458358",
+        "name": "Coleta Next Number",
+        "url": "/ImprimeEtiquetas",
+        "method": "post",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 250,
+        "y": 180,
+        "wires": [
+            [
+                "98d8acfa309e60a7",
+                "5d8ca4b09b4c3cdf"
+            ]
+        ]
+    },
+    {
+        "id": "fa27ed046eb09647",
+        "type": "http request",
+        "z": "3749317309458358",
+        "name": "GetNexNumber",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "https://man-prd.jemsms.corp.jabil.org/core-application/api/nextnumber/performNextNumberGeneration",
+        "tls": "f75dd341f1aafa63",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 1080,
+        "y": 180,
+        "wires": [
+            [
+                "4a3fb050d0d7e277",
+                "8f16a7590ad1ce9a"
+            ]
+        ]
+    },
+    {
+        "id": "4a3fb050d0d7e277",
+        "type": "debug",
+        "z": "3749317309458358",
+        "name": "debug 7",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1200,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "98d8acfa309e60a7",
+        "type": "function",
+        "z": "3749317309458358",
+        "name": "Preparar Next Number",
+        "func": "// =====================================================\n// RECEBE E VALIDA OS DADOS DO FRONT-END\n// =====================================================\nlet dados = msg.payload;\nif (typeof dados === \"string\") {\n    try {\n        dados = JSON.parse(dados);\n    } catch (erro) {\n        msg.statusCode = 400;\n        msg.payload = {\n            success: false,\n            message: \"Erro ao converter os dados recebidos do Front-End.\"\n        };\n        return [null, null];\n    }\n}\nif (\n    !dados.customerName ||\n    !dados.nextNumberName ||\n    !dados.numberOfResults ||\n    !dados.printerNumber\n) {\n    msg.statusCode = 400;\n    msg.payload = {\n        success: false,\n        message: \"Dados obrigatórios não recebidos do Front-End.\"\n    };\n    return [null, null];\n}\n// =====================================================\n// GUARDA OS DADOS DA SOLICITAÇÃO\n// =====================================================\nmsg.customerName = dados.customerName;\nmsg.nextNumberName = dados.nextNumberName;\nmsg.printerNumber = Number(dados.printerNumber);\nmsg._authAttempts = 0;\n\nlet jemsCustomer = dados.customerName;\nif (jemsCustomer === \"BRANCA\") {\n    jemsCustomer = \"MOTOCHEFE\";\n}\n\nmsg._nextNumberRequest = {\n    siteName: \"MANAUS\",\n    customerName: jemsCustomer,\n    nextNumberName: dados.nextNumberName,\n    numberOfResults: Number(dados.numberOfResults)\n};\n// =====================================================\n// VERIFICA SE JÁ EXISTE TOKEN\n// =====================================================\nconst token = flow.get(\"jemsUserToken\");\nconst tokenExpiresAt = Number(\n    flow.get(\"jemsTokenExpiresAt\") || 0\n);\nconst agora = Date.now();\nconst tokenValido =\n    !!token &&\n    (\n        !tokenExpiresAt ||\n        agora < tokenExpiresAt - 60000\n    );\n// =====================================================\n// TOKEN DISPONÍVEL\n// OUTPUT 1 -> GET NEXT NUMBER\n// =====================================================\nif (tokenValido) {\n    msg.payload = msg._nextNumberRequest;\n    msg.headers = {\n        \"Content-Type\": \"application/json\"\n    };\n    msg.headers = {\n        \"Content-Type\": \"application/json\",\n        \"Cookie\": token\n    };\n    return [msg, null];\n}\n// =====================================================\n// TOKEN NÃO EXISTE OU EXPIROU\n// OUTPUT 2 -> AUTENTICAÇÃO\n// =====================================================\nmsg.payload = \"\";\nmsg.headers = {};\ndelete msg.cookies;\nreturn [null, msg];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 180,
+        "wires": [
+            [
+                "fa27ed046eb09647",
+                "8125bcc9e37c6fa3"
+            ],
+            [
+                "8ddbd63c70474aa7",
+                "4ff8d635a6f1e423"
+            ]
+        ]
+    },
+    {
+        "id": "5d8ca4b09b4c3cdf",
+        "type": "debug",
+        "z": "3749317309458358",
+        "name": "debug 9",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 360,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "ce7267055a6c1f26",
+        "type": "http response",
+        "z": "3749317309458358",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 1890,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "7ee6089c88fd10fc",
+        "type": "function",
+        "z": "3749317309458358",
+        "name": "function 10",
+        "func": "const seriais = msg.payload.NextNumberList;\n\nconst customerName = msg.customerName;\nconst nextNumberName = msg.nextNumberName;\nconst printerNumber = Number(msg.printerNumber);\n\nif (!Array.isArray(seriais) || seriais.length === 0) {\n    node.error(\"NextNumberList não encontrado ou está vazio.\", msg);\n    return null;\n}\n\nif (!customerName) {\n    node.error(\"customerName não encontrado.\", msg);\n    return null;\n}\n\nif (!nextNumberName) {\n    node.error(\"nextNumberName não encontrado.\", msg);\n    return null;\n}\n\nif (!Number.isInteger(printerNumber) || printerNumber <= 0) {\n    node.error(\"printerNumber inválido ou não encontrado.\", msg);\n    return null;\n}\n\nconst configuracaoClientes = {\n\n    GAZIN: {\n        prefixo: \"GZ\",\n        nomeArquivo: \"GAZIN\"\n    },\n\n    MOTOCHEFE: {\n        prefixo: \"MC\",\n        nomeArquivo: \"MOTOCHEFE\"\n    },\n    \n    BRANCA: {\n        prefixo: \"MC\",\n        nomeArquivo: \"MOTOCHEFE\"\n    },\n\n    YADEA: {\n        prefixo: \"YD\",\n        nomeArquivo: \"YADEA\"\n    },\n\n    LEVAMOTORS: {\n        prefixo: \"LM\",\n        nomeArquivo: \"LEVAMOTORS\"\n    }\n\n};\n\nconst configuracaoEtiquetas = {\n\n    BTRS001: {\n        arquivo: \"BTR\"\n    },\n\n    CTRL001: {\n        arquivo: \"CTRL\"\n    },\n\n    KIT001: {\n        arquivo: \"KIT\"\n    },\n\n    CHRG001: {\n        arquivo: \"CHRG\"\n    },\n\n    VCU001: {\n        arquivo: \"VCU\"\n    }\n\n};\n\nconst cliente = configuracaoClientes[customerName];\n\nif (!cliente) {\n\n    node.error(\n        \"Cliente não configurado: \" + customerName,\n        msg\n    );\n\n    return null;\n}\n\nif (!nextNumberName.startsWith(cliente.prefixo)) {\n\n    node.error(\n        \"O nextNumberName \" +\n        nextNumberName +\n        \" não corresponde ao cliente \" +\n        customerName,\n        msg\n    );\n\n    return null;\n}\n\nconst codigoEtiqueta =\n    nextNumberName.substring(\n        cliente.prefixo.length\n    );\n\nconst etiqueta =\n    configuracaoEtiquetas[codigoEtiqueta];\n\nif (!etiqueta) {\n\n    node.error(\n        \"Tipo de etiqueta não configurado: \" +\n        nextNumberName,\n        msg\n    );\n\n    return null;\n}\n\n\nconst sufixo = (customerName === \"BRANCA\") ? \"_SEM\" : \"\";\n\nconst formato =\n    \"\\\\\\\\BRMANM0LOFT01\\\\LABELS\\\\MES_\" +\n    cliente.nomeArquivo +\n    \"_\" +\n    etiqueta.arquivo +\n    sufixo +\n    \".lwl\";\n\nconst conteudo = seriais.map(serial => {\n\n    return [\n        `*FORMAT,${formato}`,\n        `*PRINTERNUMBER,${printerNumber}`,\n        `SERIALNO,${serial}`,\n        `*QUANTITY,1`,\n        `*PRINTLABEL`\n    ].join(\"\\r\\n\");\n\n}).join(\"\\r\\n\\r\\n\");\n\nmsg.payload =\n    conteudo + \"\\r\\n\";\n\nmsg.formato =\n    formato;\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1510,
+        "y": 140,
+        "wires": [
+            [
+                "b7bd9b7ad4bd883b",
+                "0870b35d2855f771"
+            ]
+        ]
+    },
+    {
+        "id": "b7bd9b7ad4bd883b",
+        "type": "debug",
+        "z": "3749317309458358",
+        "name": "debug 10",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1660,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "0870b35d2855f771",
+        "type": "file",
+        "z": "3749317309458358",
+        "name": "Test",
+        "filename": "\\\\brmanm0loft01\\SAPPrint\\EMOTORSLABEL.pas",
+        "filenameType": "str",
+        "appendNewline": true,
+        "createDir": false,
+        "overwriteFile": "true",
+        "encoding": "none",
+        "x": 1730,
+        "y": 140,
+        "wires": [
+            [
+                "ce7267055a6c1f26",
+                "7a79343f961c78ee"
+            ]
+        ]
+    },
+    {
+        "id": "8ddbd63c70474aa7",
+        "type": "http request",
+        "z": "3749317309458358",
+        "name": "Gerar/Renovar Token",
+        "method": "GET",
+        "ret": "txt",
+        "paytoqs": "ignore",
+        "url": "https://man-prd.jemsms.corp.jabil.org/api-external-api/api/user/adsignin",
+        "tls": "f75dd341f1aafa63",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "basic",
+        "senderr": false,
+        "headers": [],
+        "x": 600,
+        "y": 320,
+        "wires": [
+            [
+                "0e1f04de21fb39f7",
+                "1427d14370d64afe"
+            ]
+        ]
+    },
+    {
+        "id": "0e1f04de21fb39f7",
+        "type": "function",
+        "z": "3749317309458358",
+        "name": "Salvar Token",
+        "func": "// =====================================================\n// CAPTURA O TOKEN RETORNADO PELO JEMS\n// =====================================================\nlet token = msg.payload;\n\nif (typeof token !== \"string\") {\n    node.error(\"Token retornado pelo JEMS não é uma string.\", msg);\n    return null;\n}\n\ntoken = token.trim();\n\n// =====================================================\n// VALIDA O FORMATO DO TOKEN\n// =====================================================\nif (!token.startsWith(\"UserToken=\")) {\n    node.error(\n        \"UserToken não encontrado na resposta da autenticação.\",\n        msg\n    );\n    return null;\n}\n\n// =====================================================\n// SALVA O TOKEN NO CONTEXTO DO FLOW\n// =====================================================\nflow.set(\"jemsUserToken\", token);\n\n// =====================================================\n// RESTAURA A REQUISIÇÃO ORIGINAL DE NEXT NUMBER\n// =====================================================\nmsg.payload = msg._nextNumberRequest;\n\n// =====================================================\n// ANEXA O TOKEN LITERALMENTE AO HEADER COOKIE\n// =====================================================\nmsg.headers = {\n    \"Content-Type\": \"application/json\",\n    \"Cookie\": token\n};\n\nreturn msg;",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 870,
+        "y": 320,
+        "wires": [
+            [
+                "fa27ed046eb09647",
+                "a8975df526d6d4d8"
+            ],
+            [
+                "2bb9b11bf2f4f6b6",
+                "3f87b416fc6b6924"
+            ]
+        ]
+    },
+    {
+        "id": "1427d14370d64afe",
+        "type": "debug",
+        "z": "3749317309458358",
+        "name": "debug 11",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 720,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "2bb9b11bf2f4f6b6",
+        "type": "http response",
+        "z": "3749317309458358",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 1050,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "a8975df526d6d4d8",
+        "type": "debug",
+        "z": "3749317309458358",
+        "name": "debug 12",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1220,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "3f87b416fc6b6924",
+        "type": "debug",
+        "z": "3749317309458358",
+        "name": "debug 15",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1220,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "8125bcc9e37c6fa3",
+        "type": "debug",
+        "z": "3749317309458358",
+        "name": "debug 16",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 660,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "4ff8d635a6f1e423",
+        "type": "debug",
+        "z": "3749317309458358",
+        "name": "debug 17",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 760,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "8f16a7590ad1ce9a",
+        "type": "function",
+        "z": "3749317309458358",
+        "name": "Validar resposta JEMS",
+        "func": "// =====================================================\n// ANALISA A RESPOSTA DO JEMS\n// =====================================================\nconst statusCode =\n    Number(\n        msg.statusCode || 0\n    );\nconst possuiNextNumberList =\n    msg.payload &&\n    Array.isArray(\n        msg.payload.NextNumberList\n    );\n// =====================================================\n// RESPOSTA CORRETA\n// OUTPUT 1 -> PROCESSA ETIQUETAS\n// =====================================================\nif (\n    statusCode >= 200 &&\n    statusCode < 300 &&\n    possuiNextNumberList\n) {\n    return [\n        msg,\n        null,\n        null\n    ];\n}\n// =====================================================\n// IDENTIFICA POSSÍVEL TOKEN EXPIRADO\n// =====================================================\nconst tokenExpirado =\n    statusCode === 401 ||\n    statusCode === 403;\nconst possivelSessaoInvalida =\n    statusCode >= 200 &&\n    statusCode < 300 &&\n    !possuiNextNumberList;\n// =====================================================\n// RENOVA TOKEN APENAS UMA VEZ\n// OUTPUT 2 -> AUTENTICAÇÃO\n// =====================================================\nif (\n    (\n        tokenExpirado ||\n        possivelSessaoInvalida\n    ) &&\n    Number(\n        msg._authAttempts || 0\n    ) < 1\n) {\n    flow.set(\n        \"jemsUserToken\",\n        null\n    );\n    flow.set(\n        \"jemsTokenExpiresAt\",\n        0\n    );\n    msg.payload = \"\";\n    msg.headers = {};\n    delete msg.cookies;\n    return [\n        null,\n        msg,\n        null\n    ];\n}\n// =====================================================\n// ERRO DEFINITIVO\n// OUTPUT 3 -> HTTP RESPONSE\n// =====================================================\nflow.set(\n    \"jemsUserToken\",\n    null\n);\nflow.set(\n    \"jemsTokenExpiresAt\",\n    0\n);\nconst respostaJems =\n    msg.payload;\nmsg.statusCode =\n    (\n        statusCode >= 400 &&\n        statusCode <= 599\n    )\n        ? statusCode\n        : 502;\nmsg.payload = {\n    success: false,\n    message:\n        \"Não foi possível gerar os Next Numbers no JEMS.\",\n    jemsStatusCode:\n        statusCode,\n    response:\n        respostaJems\n};\nreturn [\n    null,\n    null,\n    msg\n];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1320,
+        "y": 180,
+        "wires": [
+            [
+                "7ee6089c88fd10fc"
+            ],
+            [
+                "8ddbd63c70474aa7"
+            ],
+            [
+                "b908e6c2670f018e"
+            ]
+        ]
+    },
+    {
+        "id": "b908e6c2670f018e",
+        "type": "http response",
+        "z": "3749317309458358",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 1570,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "7a79343f961c78ee",
+        "type": "debug",
+        "z": "3749317309458358",
+        "name": "debug 18",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1920,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "f75dd341f1aafa63",
+        "type": "tls-config",
+        "name": "",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "",
+        "keyname": "",
+        "caname": "",
+        "servername": "",
+        "verifyservercert": false,
+        "alpnprotocol": ""
+    }
+]

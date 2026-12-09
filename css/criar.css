@@ -1,0 +1,22 @@
+/* =====================================================
+   TELA CRIAR
+   ===================================================== */
+
+.create { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 22px; align-items: start; }
+@media (max-width: 1040px) { .create { grid-template-columns: minmax(0, 1fr); } }
+
+.side { position: sticky; top: 28px; }
+@media (max-width: 900px) { .side { top: 80px; } }
+@media (max-width: 1040px) { .side { position: static; } }
+
+.side-actions { display: grid; gap: 10px; margin-top: 16px; }
+
+.shortcuts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.shortcuts li {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 12px;
+  background: #f6f8fc; font-size: 13px; color: var(--ink-2); transition: background .2s, transform .2s var(--ease);
+}
+.shortcuts li:hover { background: var(--navy-soft); transform: translateX(3px); }
+.shortcuts li span:last-child { display: flex; gap: 4px; }
+
+.divider { height: 1px; background: var(--line); margin: 22px 0; }

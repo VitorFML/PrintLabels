@@ -1,0 +1,578 @@
+[
+    {
+        "id": "a803864cb1e2d0c5",
+        "type": "tab",
+        "label": "EMOTORS IMPRESSAO ETIQUETAS",
+        "disabled": false,
+        "info": "Impressão de etiquetas e-Motors (tela Produção).\n\nPOST /ImprimeEtiquetas  { customerName, nextNumberName, numberOfResults, printerNumber }\nAceita corpo text/plain com JSON (evita preflight de CORS).\n\n- IGNICAO: seriais 1..999 reservados no Postgres (tabela emotors_ignicao_serial, config EMOTORS_PG).\n- Demais: Next Number do JEMS com global.cookieJems."
+    },
+    {
+        "id": "a85fa72599c631a3",
+        "type": "http in",
+        "z": "a803864cb1e2d0c5",
+        "name": "Coleta Solicitação de Etiqueta",
+        "url": "/ImprimeEtiquetas",
+        "method": "post",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 170,
+        "y": 220,
+        "wires": [
+            [
+                "e90d7afbd1172c58"
+            ]
+        ]
+    },
+    {
+        "id": "e90d7afbd1172c58",
+        "type": "function",
+        "z": "a803864cb1e2d0c5",
+        "name": "Rotear IGNICAO / JEMS",
+        "func": "// =====================================================\n// ROTEIA A SOLICITAÇÃO\n// OUTPUT 1 -> IGNICAO (SEM JEMS)\n// OUTPUT 2 -> DEMAIS ETIQUETAS (JEMS)\n// OUTPUT 3 -> ERRO DE ENTRADA\n// O front envia text/plain (evita o preflight de CORS),\n// então o corpo pode chegar como string.\n// =====================================================\n\nlet dados = msg.payload;\n\nif (typeof dados === \"string\") {\n    try {\n        dados = JSON.parse(dados);\n    } catch (e) {\n        dados = null;\n    }\n}\n\nif (!dados || typeof dados !== \"object\") {\n    msg.statusCode = 400;\n    msg.payload = {\n        success: false,\n        message: \"JSON inválido.\"\n    };\n    return [null, null, msg];\n}\n\nmsg.payload = dados;\n\nif (dados.nextNumberName === \"IGNICAO\") {\n    return [msg, null, null];\n}\n\nreturn [null, msg, null];\n",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 220,
+        "wires": [
+            [
+                "6052cc6a46ce4939"
+            ],
+            [
+                "e82e7eefa8fe2a2a"
+            ],
+            [
+                "eda7e51cdec8fc5e"
+            ]
+        ]
+    },
+    {
+        "id": "6052cc6a46ce4939",
+        "type": "function",
+        "z": "a803864cb1e2d0c5",
+        "name": "Validar e reservar seriais IGNICAO",
+        "func": "// =====================================================\n// CASAMENTO DA IGNICAO\n// NAO CONSULTA JEMS\n// Os seriais são reservados no Postgres (tabela\n// emotors_ignicao_serial) numa única instrução atômica:\n// - não volta para 401 quando o Node-RED reinicia;\n// - duas requisições ao mesmo tempo não pegam o mesmo serial.\n// Sequência 1..999; depois do 999 volta para 1.\n// =====================================================\n\nconst dados = msg.payload || {};\n\nconst quantidade = Number(dados.numberOfResults);\nconst printerNumber = Number(dados.printerNumber);\n\nconst erro = (message) => {\n    msg.statusCode = 400;\n    msg.payload = {\n        success: false,\n        message\n    };\n    return [null, msg];\n};\n\nif (!Number.isInteger(quantidade) || quantidade <= 0) {\n    return erro(\"Quantidade inválida.\");\n}\n\n// Acima de 999 o mesmo serial sairia duas vezes no mesmo lote.\nif (quantidade > 999) {\n    return erro(\"Quantidade máxima para a ignição é 999.\");\n}\n\nif (!Number.isInteger(printerNumber) || printerNumber <= 0) {\n    return erro(\"Número da impressora inválido.\");\n}\n\n// =====================================================\n// SEMENTE — só é usada quando a tabela ainda não tem\n// registro (primeira execução depois da migração).\n// Continua de onde o contador antigo (global) parou;\n// sem ele, considera que o último foi 400.\n// =====================================================\n\nlet semente = Number(\n    global.get(\"ignicaoUltimoSerial\")\n);\n\nif (\n    !Number.isInteger(semente) ||\n    semente < 1 ||\n    semente > 999\n) {\n    semente = 400;\n}\n\n// $1 = quantidade | $2 = semente\n// Devolve o NOVO último serial (o último deste lote).\nmsg.query = `INSERT INTO emotors_ignicao_serial (id, ultimo)\nVALUES (1, (($2::int - 1 + $1::int) % 999) + 1)\nON CONFLICT (id) DO UPDATE\nSET ultimo = ((emotors_ignicao_serial.ultimo - 1 + $1::int) % 999) + 1,\n    atualizado_em = now()\nRETURNING ultimo`;\nmsg.params = [quantidade, semente];\n\nmsg.ignicaoQuantidadeSolicitada = quantidade;\nmsg.ignicaoPrinterNumber = printerNumber;\n\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 720,
+        "y": 80,
+        "wires": [
+            [
+                "d085b4792f560a0e"
+            ],
+            [
+                "eda7e51cdec8fc5e",
+                "f37326c93bfb0cc7"
+            ]
+        ]
+    },
+    {
+        "id": "d085b4792f560a0e",
+        "type": "postgresql",
+        "z": "a803864cb1e2d0c5",
+        "name": "PG reservar seriais IGNICAO",
+        "query": "",
+        "postgreSQLConfig": "etq_pg_cfg",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 1060,
+        "y": 100,
+        "wires": [
+            [
+                "eb5e543e4bdc3fe4"
+            ]
+        ]
+    },
+    {
+        "id": "eb5e543e4bdc3fe4",
+        "type": "function",
+        "z": "a803864cb1e2d0c5",
+        "name": "Gerar arquivo CASAMENTO IGNICAO",
+        "func": "// =====================================================\n// Monta o .pas com os seriais reservados no Postgres.\n// =====================================================\n\nconst row = Array.isArray(msg.payload) ? msg.payload[0] : null;\nconst ultimo = row ? Number(row.ultimo) : NaN;\n\nconst quantidade = msg.ignicaoQuantidadeSolicitada;\nconst printerNumber = msg.ignicaoPrinterNumber;\n\nif (!Number.isInteger(ultimo) || ultimo < 1 || ultimo > 999) {\n    msg.statusCode = 500;\n    msg.payload = {\n        success: false,\n        message: \"Não foi possível reservar os seriais da ignição.\"\n    };\n    return [null, msg];\n}\n\n// Volta \"quantidade\" posições na sequência 1..999\n// para achar o serial anterior ao primeiro do lote.\nlet serial = ((ultimo - 1 - quantidade) % 999 + 999) % 999 + 1;\n\nconst formato =\n    \"\\\\\\\\BRMANM0LOFT01\\\\LABELS\\\\EMOTORS_CASAMENTO_BATERIA.lwl\";\n\nconst blocos = [];\nconst seriaisGerados = [];\n\nfor (let i = 0; i < quantidade; i++) {\n\n    serial++;\n\n    if (serial > 999) {\n        serial = 1;\n    }\n\n    seriaisGerados.push(serial);\n\n    blocos.push([\n        `*FORMAT,${formato}`,\n        `*PRINTERNUMBER,${printerNumber}`,\n        `SERIALNO,${serial}`,\n        `*QUANTITY,3`,\n        `*PRINTLABEL`\n    ].join(\"\\r\\n\"));\n}\n\n// Um único arquivo .pas com todos os blocos.\nmsg.payload = blocos.join(\"\\r\\n\\r\\n\") + \"\\r\\n\";\n\nmsg.ignicaoNovoUltimoSerial = ultimo;\nmsg.ignicaoSeriaisGerados = seriaisGerados;\n\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1270,
+        "y": 80,
+        "wires": [
+            [
+                "921339189d4959d6"
+            ],
+            [
+                "eda7e51cdec8fc5e"
+            ]
+        ]
+    },
+    {
+        "id": "921339189d4959d6",
+        "type": "file",
+        "z": "a803864cb1e2d0c5",
+        "name": "Gravar EMOTORSLABEL.pas - IGNICAO",
+        "filename": "\\\\brmanm0loft01\\SAPPrint\\EMOTORSLABEL.pas",
+        "filenameType": "str",
+        "appendNewline": false,
+        "createDir": false,
+        "overwriteFile": "true",
+        "encoding": "none",
+        "x": 1560,
+        "y": 60,
+        "wires": [
+            [
+                "ae7cca98bb0b3789"
+            ]
+        ]
+    },
+    {
+        "id": "ae7cca98bb0b3789",
+        "type": "function",
+        "z": "a803864cb1e2d0c5",
+        "name": "Resposta sucesso IGNICAO",
+        "func": "// =====================================================\n// A escrita do .pas terminou.\n// O contador oficial está no Postgres; o global fica só\n// como espelho para consulta na aba Context do Node-RED.\n// =====================================================\n\nconst novoUltimo = Number(msg.ignicaoNovoUltimoSerial);\n\nif (Number.isInteger(novoUltimo)) {\n    global.set(\"ignicaoUltimoSerial\", novoUltimo);\n}\n\nmsg.statusCode = 200;\nmsg.payload = {\n    success: true,\n    tipo: \"IGNICAO\",\n    message: \"Arquivo de impressão da ignição gerado com sucesso.\",\n    quantidadeDeSeriais: msg.ignicaoQuantidadeSolicitada,\n    copiasPorSerial: 3,\n    impressora: msg.ignicaoPrinterNumber,\n    seriais: msg.ignicaoSeriaisGerados,\n    ultimoSerial: novoUltimo\n};\n\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1830,
+        "y": 60,
+        "wires": [
+            [
+                "eda7e51cdec8fc5e",
+                "67c515d99c3cf65a"
+            ]
+        ]
+    },
+    {
+        "id": "67c515d99c3cf65a",
+        "type": "debug",
+        "z": "a803864cb1e2d0c5",
+        "name": "debug 10",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 2040,
+        "y": 20,
+        "wires": []
+    },
+    {
+        "id": "e82e7eefa8fe2a2a",
+        "type": "function",
+        "z": "a803864cb1e2d0c5",
+        "name": "Preparar Next Number JEMS",
+        "func": "// =====================================================\n// DEMAIS ETIQUETAS -> JEMS\n// TOKEN/Cookie vem SOMENTE de global.cookieJems\n// =====================================================\n\nlet dados = msg.payload;\n\nif (typeof dados === \"string\") {\n    try {\n        dados = JSON.parse(dados);\n    } catch (erro) {\n        dados = null;\n    }\n}\n\nconst erro = (status, message) => {\n    msg.statusCode = status;\n    msg.payload = {\n        success: false,\n        message\n    };\n    return [null, msg];\n};\n\nif (!dados || typeof dados !== \"object\") {\n    return erro(400, \"Erro ao converter os dados recebidos do Front-End.\");\n}\n\nif (!dados.customerName || !dados.nextNumberName) {\n    return erro(400, \"Dados obrigatórios não recebidos do Front-End.\");\n}\n\nconst numberOfResults = Number(dados.numberOfResults);\nconst printerNumber = Number(dados.printerNumber);\n\nif (!Number.isInteger(numberOfResults) || numberOfResults <= 0) {\n    return erro(400, \"Quantidade inválida.\");\n}\n\nif (!Number.isInteger(printerNumber) || printerNumber <= 0) {\n    return erro(400, \"Número da impressora inválido.\");\n}\n\nconst cookieJems = global.get(\"cookieJems\");\n\nif (!cookieJems) {\n    return erro(500, \"global.cookieJems não está definido.\");\n}\n\nmsg.customerName = dados.customerName;\nmsg.nextNumberName = dados.nextNumberName;\nmsg.printerNumber = printerNumber;\n\nlet jemsCustomer = dados.customerName;\n\nif (jemsCustomer === \"BRANCA\") {\n    jemsCustomer = \"MOTOCHEFE\";\n}\n\n// O body do performNextNumberGeneration é montado no node seguinte,\n// depois que a busca devolver o nextNumberId.\nmsg.jemsCustomer = jemsCustomer;\nmsg.numberOfResults = numberOfResults;\n\n// GET /nextnumber/search (SearchMode=1, SearchText = nextNumberName)\nmsg.url =\n    \"https://man-prd.jemsms.corp.jabil.org/core-application/api/nextnumber/search\" +\n    \"?SearchMode=1&SearchText=\" + encodeURIComponent(dados.nextNumberName);\nmsg.payload = \"\";\n\n// Headers da requisição ao JEMS. Na resposta ao front eles são\n// substituídos no node \"Headers (CORS + JSON)\".\nmsg.headers = {\n    \"Content-Type\": \"application/json\",\n    \"Cookie\": cookieJems\n};\n\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 720,
+        "y": 260,
+        "wires": [
+            [
+                "8beeda6e92758365",
+                "bcda2131cd08e50b"
+            ],
+            [
+                "eda7e51cdec8fc5e",
+                "d8c97c2955dcbbd3"
+            ]
+        ]
+    },
+    {
+        "id": "bcda2131cd08e50b",
+        "type": "debug",
+        "z": "a803864cb1e2d0c5",
+        "name": "debug 11",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1210,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "d8c97c2955dcbbd3",
+        "type": "debug",
+        "z": "a803864cb1e2d0c5",
+        "name": "debug 7",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 940,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "22d620a4f300f16a",
+        "type": "http request",
+        "z": "a803864cb1e2d0c5",
+        "name": "GetNexNumber",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "https://man-prd.jemsms.corp.jabil.org/core-application/api/nextnumber/performNextNumberGeneration",
+        "tls": "tls_jems",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 1490,
+        "y": 260,
+        "wires": [
+            [
+                "1b5c9936f3f89a3a",
+                "3f5ce6e0cf5f65e1"
+            ]
+        ]
+    },
+    {
+        "id": "3f5ce6e0cf5f65e1",
+        "type": "debug",
+        "z": "a803864cb1e2d0c5",
+        "name": "debug 12",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1710,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "1b5c9936f3f89a3a",
+        "type": "function",
+        "z": "a803864cb1e2d0c5",
+        "name": "Validar resposta JEMS",
+        "func": "const statusCode = Number(msg.statusCode || 0);\n\n// Cada item vem como { NextNumberId, NextNumberValue }.\n// Só o NextNumberValue interessa: o resto do fluxo recebe a lista de seriais.\nconst lista =\n    msg.payload && Array.isArray(msg.payload.NextNumberList)\n        ? msg.payload.NextNumberList\n            .map(item => item && item.NextNumberValue)\n            .filter(Boolean)\n        : [];\n\nif (\n    statusCode >= 200 &&\n    statusCode < 300 &&\n    lista.length > 0\n) {\n    msg.payload.NextNumberList = lista;\n    return [msg, null];\n}\n\nmsg.statusCode =\n    statusCode >= 400 && statusCode <= 599\n        ? statusCode\n        : 502;\n\nmsg.payload = {\n    success: false,\n    message: \"Não foi possível gerar os Next Numbers no JEMS.\",\n    jemsStatusCode: statusCode\n};\n\nreturn [null, msg];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1740,
+        "y": 260,
+        "wires": [
+            [
+                "8f6a7f2c1f7a1ceb",
+                "09aedd327c1b709b"
+            ],
+            [
+                "eda7e51cdec8fc5e"
+            ]
+        ]
+    },
+    {
+        "id": "09aedd327c1b709b",
+        "type": "debug",
+        "z": "a803864cb1e2d0c5",
+        "name": "debug 9",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1980,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "8f6a7f2c1f7a1ceb",
+        "type": "function",
+        "z": "a803864cb1e2d0c5",
+        "name": "Montar arquivo etiquetas JEMS",
+        "func": "const seriais = msg.payload.NextNumberList;\n\nconst customerName = msg.customerName;\nconst nextNumberName = msg.nextNumberName;\nconst printerNumber = Number(msg.printerNumber);\n\nconst erro = (status, message) => {\n    msg.statusCode = status;\n    msg.payload = {\n        success: false,\n        message\n    };\n    return [null, msg];\n};\n\nif (!Array.isArray(seriais) || seriais.length === 0) {\n    return erro(502, \"O JEMS não retornou nenhum Next Number.\");\n}\n\nif (!customerName || !nextNumberName) {\n    return erro(400, \"Cliente ou tipo de etiqueta não encontrado.\");\n}\n\nif (!Number.isInteger(printerNumber) || printerNumber <= 0) {\n    return erro(400, \"Número da impressora inválido.\");\n}\n\nconst configuracaoClientes = {\n    GAZIN: {\n        prefixo: \"GZ\",\n        nomeArquivo: \"GAZIN\"\n    },\n    MOTOCHEFE: {\n        prefixo: \"MC\",\n        nomeArquivo: \"MOTOCHEFE\"\n    },\n    BRANCA: {\n        prefixo: \"MC\",\n        nomeArquivo: \"MOTOCHEFE\"\n    },\n    YADEA: {\n        prefixo: \"YD\",\n        nomeArquivo: \"YADEA\"\n    },\n    LEVAMOTORS: {\n        prefixo: \"LM\",\n        nomeArquivo: \"LEVAMOTORS\"\n    }\n};\n\nconst configuracaoEtiquetas = {\n    BTRS001: { arquivo: \"BTR\" },\n    CTRL001: { arquivo: \"CTRL\" },\n    // Desvio: o Next Number LMCTRL001 foi criado com a serialização\n    // errada no JEMS; a LEVAMOTORS usa o LMCTRLS001 (mesmo layout CTRL).\n    CTRLS001: { arquivo: \"CTRL\" },\n    KIT001: { arquivo: \"KIT\" },\n    CHRG001: { arquivo: \"CHRG\" },\n    PNEU001: { arquivo: \"PNEU\" },\n    VCU001: { arquivo: \"VCU\" },\n    BIGTRI: { arquivo: \"BIGTR\" }\n};\n\n// Etiquetas gerais: mesmo Next Number e mesmo layout para todos os clientes\nconst etiquetasGerais = {\n    EMPNEUD001: \"MES_PNEUD\",\n    EMPNEUT001: \"MES_PNEUT\"\n};\n\nconst montarConteudo = (formato) => seriais.map(serial => {\n    return [\n        `*FORMAT,${formato}`,\n        `*PRINTERNUMBER,${printerNumber}`,\n        `SERIALNO,${serial}`,\n        `*QUANTITY,1`,\n        `*PRINTLABEL`\n    ].join(\"\\r\\n\");\n}).join(\"\\r\\n\\r\\n\") + \"\\r\\n\";\n\nmsg.jemsSeriais = seriais;\n\nif (etiquetasGerais[nextNumberName]) {\n    msg.payload = montarConteudo(\n        \"\\\\\\\\BRMANM0LOFT01\\\\LABELS\\\\\" + etiquetasGerais[nextNumberName] + \".lwl\"\n    );\n    return [msg, null];\n}\n\nconst cliente = configuracaoClientes[customerName];\n\nif (!cliente) {\n    return erro(400, \"Cliente não configurado: \" + customerName);\n}\n\nif (!nextNumberName.startsWith(cliente.prefixo)) {\n    return erro(\n        400,\n        \"O nextNumberName \" +\n        nextNumberName +\n        \" não corresponde ao cliente \" +\n        customerName\n    );\n}\n\nconst codigoEtiqueta =\n    nextNumberName.substring(cliente.prefixo.length);\n\nconst etiqueta =\n    configuracaoEtiquetas[codigoEtiqueta];\n\nif (!etiqueta) {\n    return erro(400, \"Tipo de etiqueta não configurado: \" + nextNumberName);\n}\n\nconst sufixo =\n    customerName === \"BRANCA\"\n        ? \"_SEM\"\n        : \"\";\n\nconst formato =\n    \"\\\\\\\\BRMANM0LOFT01\\\\LABELS\\\\MES_\" +\n    cliente.nomeArquivo +\n    \"_\" +\n    etiqueta.arquivo +\n    sufixo +\n    \".lwl\";\n\nmsg.payload = montarConteudo(formato);\n\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2010,
+        "y": 260,
+        "wires": [
+            [
+                "f9aa6f2fcf2ecce6"
+            ],
+            [
+                "eda7e51cdec8fc5e"
+            ]
+        ]
+    },
+    {
+        "id": "f9aa6f2fcf2ecce6",
+        "type": "file",
+        "z": "a803864cb1e2d0c5",
+        "name": "Gravar EMOTORSLABEL.pas - JEMS",
+        "filename": "\\\\brmanm0loft01\\SAPPrint\\EMOTORSLABEL.pas",
+        "filenameType": "str",
+        "appendNewline": false,
+        "createDir": false,
+        "overwriteFile": "true",
+        "encoding": "none",
+        "x": 2300,
+        "y": 240,
+        "wires": [
+            [
+                "ebc1b01c244af98c"
+            ]
+        ]
+    },
+    {
+        "id": "ebc1b01c244af98c",
+        "type": "function",
+        "z": "a803864cb1e2d0c5",
+        "name": "Resposta sucesso JEMS",
+        "func": "msg.statusCode = 200;\nmsg.payload = {\n    success: true,\n    message: \"Arquivo de impressão gerado com sucesso.\",\n    seriais: msg.jemsSeriais\n};\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2550,
+        "y": 240,
+        "wires": [
+            [
+                "eda7e51cdec8fc5e"
+            ]
+        ]
+    },
+    {
+        "id": "4084e0f1ebdc0865",
+        "type": "catch",
+        "z": "a803864cb1e2d0c5",
+        "name": "Erros (banco / arquivo)",
+        "scope": [
+            "d085b4792f560a0e",
+            "921339189d4959d6",
+            "f9aa6f2fcf2ecce6",
+            "8beeda6e92758365"
+        ],
+        "uncaught": false,
+        "x": 190,
+        "y": 420,
+        "wires": [
+            [
+                "1ea3ee3107df439c"
+            ]
+        ]
+    },
+    {
+        "id": "1ea3ee3107df439c",
+        "type": "function",
+        "z": "a803864cb1e2d0c5",
+        "name": "Erro 500",
+        "func": "// Erro no banco (contador da ignição) ou na gravação do .pas.\nif (!msg.res) return null;\n\nlet message = \"Erro interno: \" + ((msg.error && msg.error.message) || \"desconhecido\");\n\n// Na ignição os seriais já foram reservados no banco antes da\n// gravação; eles são pulados (nunca repetidos).\nconst seriais = msg.ignicaoSeriaisGerados;\nif (Array.isArray(seriais) && seriais.length) {\n    message += \" — seriais \" + seriais[0] + \" a \" + seriais[seriais.length - 1] +\n        \" foram reservados e não serão reutilizados.\";\n}\n\nmsg.statusCode = 500;\nmsg.payload = {\n    success: false,\n    message\n};\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 420,
+        "wires": [
+            [
+                "eda7e51cdec8fc5e"
+            ]
+        ]
+    },
+    {
+        "id": "eda7e51cdec8fc5e",
+        "type": "change",
+        "z": "a803864cb1e2d0c5",
+        "name": "Headers (CORS + JSON)",
+        "rules": [
+            {
+                "t": "set",
+                "p": "headers",
+                "pt": "msg",
+                "to": "{\"Access-Control-Allow-Origin\":\"*\",\"Content-Type\":\"application/json; charset=utf-8\"}",
+                "tot": "json"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 1830,
+        "y": 420,
+        "wires": [
+            [
+                "575b5cd44725e639"
+            ]
+        ]
+    },
+    {
+        "id": "575b5cd44725e639",
+        "type": "http response",
+        "z": "a803864cb1e2d0c5",
+        "name": "Resposta",
+        "statusCode": "",
+        "headers": {},
+        "x": 2040,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "f37326c93bfb0cc7",
+        "type": "debug",
+        "z": "a803864cb1e2d0c5",
+        "name": "debug 30",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1020,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "8beeda6e92758365",
+        "type": "http request",
+        "z": "a803864cb1e2d0c5",
+        "name": "Buscar NextNumberId",
+        "method": "GET",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "tls_jems",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 990,
+        "y": 300,
+        "wires": [
+            [
+                "2935a1afadf9743f",
+                "7b896b76310591a3"
+            ]
+        ]
+    },
+    {
+        "id": "7b896b76310591a3",
+        "type": "debug",
+        "z": "a803864cb1e2d0c5",
+        "name": "debug search",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1210,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "2935a1afadf9743f",
+        "type": "function",
+        "z": "a803864cb1e2d0c5",
+        "name": "Montar body Next Number",
+        "func": "// =====================================================\n// Resposta da busca -> body do performNextNumberGeneration\n// Results[].Id é o nextNumberId (match exato pelo Name)\n// =====================================================\n\nconst erro = (status, message, extra) => {\n    msg.statusCode = status;\n    msg.payload = Object.assign({ success: false, message }, extra || {});\n    return [null, msg];\n};\n\nconst status = Number(msg.statusCode || 0);\nconst results =\n    msg.payload && Array.isArray(msg.payload.Results)\n        ? msg.payload.Results\n        : null;\n\nif (status < 200 || status >= 300 || !results) {\n    return erro(\n        status >= 400 && status <= 599 ? status : 502,\n        \"Não foi possível consultar o Next Number no JEMS.\",\n        { jemsStatusCode: status }\n    );\n}\n\nconst nome = String(msg.nextNumberName).toUpperCase();\n\nconst item = results.find(r =>\n    r && String(r.Name).toUpperCase() === nome && r.IsActive !== false\n);\n\nif (!item || item.Id === undefined || item.Id === null) {\n    return erro(404, \"Next Number não encontrado no JEMS: \" + msg.nextNumberName);\n}\n\nconst cookieJems = global.get(\"cookieJems\");\n\nif (!cookieJems) {\n    return erro(500, \"global.cookieJems não está definido.\");\n}\n\nmsg.payload = {\n    siteName: \"MANAUS\",\n    customerName: msg.jemsCustomer,\n    nextNumbers: [\n        {\n            nextNumberId: item.Id,\n            nextNumberName: item.Name,\n            nextNumberType: \"Material\"\n        }\n    ],\n    numberOfResults: msg.numberOfResults\n};\n\n// A resposta da busca sobrescreveu msg.headers e msg.url.\nmsg.headers = {\n    \"Content-Type\": \"application/json\",\n    \"Cookie\": cookieJems\n};\ndelete msg.url;\n\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1210,
+        "y": 300,
+        "wires": [
+            [
+                "22d620a4f300f16a",
+                "bcda2131cd08e50b"
+            ],
+            [
+                "eda7e51cdec8fc5e"
+            ]
+        ]
+    },
+    {
+        "id": "etq_pg_cfg",
+        "type": "postgreSQLConfig",
+        "name": "EMOTORS_PG",
+        "host": "127.0.0.1",
+        "hostFieldType": "str",
+        "port": "5432",
+        "portFieldType": "num",
+        "database": "emotors_criacao_etq",
+        "databaseFieldType": "str",
+        "ssl": "false",
+        "sslFieldType": "bool",
+        "applicationName": "EMOTORS_CRIACAO_ETQ",
+        "applicationNameType": "str",
+        "max": "10",
+        "maxFieldType": "num",
+        "idle": "1000",
+        "idleFieldType": "num",
+        "connectionTimeout": "10000",
+        "connectionTimeoutFieldType": "num",
+        "userFieldType": "str",
+        "passwordFieldType": "str"
+    },
+    {
+        "id": "tls_jems",
+        "type": "tls-config",
+        "name": "",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "",
+        "keyname": "",
+        "caname": "",
+        "servername": "",
+        "verifyservercert": false,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "eeda6bfe3749351a",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-contrib-postgresql": "0.16.2"
+        }
+    }
+]

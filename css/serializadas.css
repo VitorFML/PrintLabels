@@ -1,0 +1,83 @@
+/* =====================================================
+   TELA PRODUÇÃO (etiquetas serializadas) — formulário + resumo
+   ===================================================== */
+
+.serial { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; }
+@media (max-width: 1100px) { .serial { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Formulário: 3 seções no mesmo card ---------- */
+.srow { padding: 18px 24px 20px; }
+.srow + .srow { border-top: 1px solid var(--line); }
+.srow .card-title { margin-bottom: 12px; }
+.srow.alerta { animation: shake .45s ease; }
+.srow.alerta .step { background: #f59e0b; }
+@media (max-width: 760px) { .srow { padding: 16px; } }
+
+/* Cartões de opção compactos (reaproveita .opt da tela Imprimir) */
+.opts.tiles { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
+@media (max-width: 560px) {
+  .opts.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiles .opt { gap: 8px; }
+  .tiles .opt-ic { width: 32px !important; height: 32px !important; }
+  .tiles .opt b { font-size: 13px; padding-right: 0 !important; }
+  .tiles .opt::after { display: none; } /* no celular o destaque do cartão já indica a seleção */
+}
+.tiles .opt { padding: 8px 12px 8px 8px; border-radius: 14px; min-height: 54px; }
+.tiles .opt-ic { width: 38px; height: 38px; border-radius: 11px; }
+.tiles .opt-ic svg { width: 19px; height: 19px; }
+.tiles .opt-ic.ini { font-weight: 800; font-size: 14px; }
+.tiles .opt b { line-height: 1.25; padding-right: 18px; }
+.tiles .opt::after { top: 50%; margin-top: -10px; }
+
+/* Tipo de pneus (aparece ao escolher a etiqueta "Pneu") */
+#rowPneu:not([hidden]) { animation: rise .35s var(--ease) both; }
+.pneu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 860px) { .pneu-grid { grid-template-columns: minmax(0, 1fr); } }
+.combo-btn:disabled { cursor: not-allowed; background: #f6f8fb; box-shadow: none; border-color: var(--line); }
+.combo-btn:disabled .opt-ic, .combo-btn:disabled .chev { opacity: .45; }
+.resumo-grid .full { grid-column: 1 / -1; }
+
+/* Impressora + quantidade */
+.srow-send { display: grid; grid-template-columns: minmax(0, 260px) auto; gap: 22px; align-items: end; }
+@media (max-width: 560px) { .srow-send { grid-template-columns: 1fr; } }
+.input.big { height: 50px; font: 800 20px var(--mono); color: var(--navy); -moz-appearance: textfield; }
+.input.big::placeholder { font: 500 14px var(--font); }
+.input.big::-webkit-outer-spin-button, .input.big::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.srow-send .stepper input { width: 80px; }
+
+/* ---------- Resumo (card escuro) ---------- */
+.resumo {
+  position: sticky; top: 28px; overflow: hidden; padding: 22px; border-radius: 24px; color: #fff;
+  background: var(--grad); box-shadow: 0 24px 50px -24px rgba(11, 37, 69, .8);
+}
+@media (max-width: 1100px) { .resumo { position: relative; top: 0; } }
+.resumo::before {
+  content: ""; position: absolute; top: -110px; right: -110px; width: 280px; height: 280px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(124, 170, 230, .28), transparent 65%); pointer-events: none;
+}
+.resumo > * { position: relative; }
+.resumo-label { margin: 0 0 14px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #9fb3cf; }
+
+.resumo-hero {
+  display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; margin-bottom: 12px;
+  background: rgba(255, 255, 255, .07); border: 1px dashed rgba(255, 255, 255, .22);
+}
+.resumo-ic { width: 52px; height: 52px; flex: none; border-radius: 15px; display: grid; place-items: center; background: #fff; color: var(--navy); }
+.resumo-ic svg { width: 26px; height: 26px; }
+.resumo-hero b { display: block; font-size: 22px; font-weight: 800; line-height: 1.15; }
+.resumo-hero small { display: block; color: #9fb3cf; font-size: 13px; }
+.resumo-hero.set { animation: codein .5s var(--ease); }
+@keyframes codein { from { opacity: .3; transform: translateY(6px); } }
+
+.resumo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 18px; }
+.resumo-grid div { padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .07); min-width: 0; }
+.resumo-grid dt { color: #8ea5c4; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.resumo-grid dd { margin: 2px 0 0; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resumo-grid dd.vazio { color: #6f86a6; font-weight: 500; }
+
+.resumo .btn { background: #fff; color: var(--navy); box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5); }
+.resumo .btn .ripple { background: rgba(29, 78, 137, .2); }
+.resumo .btn::before { background: linear-gradient(100deg, transparent, rgba(29, 78, 137, .12), transparent); }
+.resumo .btn .spin { border-color: rgba(11, 37, 69, .2); border-top-color: var(--navy); }
+.resumo.sent { animation: sent .9s var(--ease); }
+@keyframes sent { 30% { box-shadow: 0 0 0 6px rgba(61, 220, 132, .45), 0 24px 50px -24px rgba(11, 37, 69, .8); } }

@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMOTORS · Etiquetas</title>
+
+<!-- Fonte (se não houver internet, cai para Segoe UI) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="css/base.css?v=4">
+<link rel="stylesheet" href="css/etiqueta.css?v=4">
+<link rel="stylesheet" href="css/criar.css?v=4">
+<link rel="stylesheet" href="css/imprimir.css?v=4">
+<link rel="stylesheet" href="css/serializadas.css?v=5">
+</head>
+<body>
+
+<div class="bg"><span></span><span></span><span></span></div>
+
+<div class="app" id="app">
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="brand-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg></div>
+    <div class="brand-text"><b>EMOTORS</b><small>Etiquetas</small></div>
+  </div>
+
+  <nav class="side-nav">
+    <div class="side-group">
+      <div class="side-group-label">Etiquetas avulsas</div>
+      <a href="#criar" data-view="criar" title="Criar etiqueta">
+        <span class="nav-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+        <span class="nav-txt"><b>Criar</b><small>Editor de 4 linhas</small></span>
+      </a>
+      <a href="#imprimir" data-view="imprimir" title="Imprimir etiqueta">
+        <span class="nav-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg></span>
+        <span class="nav-txt"><b>Imprimir</b><small>Etiquetas salvas</small></span>
+      </a>
+    </div>
+    <div class="side-group">
+      <div class="side-group-label">Manufatura</div>
+      <a href="#serializadas" data-view="serializadas" title="Etiquetas da produção">
+        <span class="nav-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v14M8 5v14M12 5v14M16 5v14M20 5v14"/></svg></span>
+        <span class="nav-txt"><b>Produção</b><small>Bateria, kit, pneu…</small></span>
+      </a>
+    </div>
+  </nav>
+
+  <div class="side-foot">
+    <div class="conn" title="Conexão com o Node-RED"><span class="dot" id="connDot"></span><span id="connText">Conectando…</span></div>
+    <button class="collapse-btn" id="btnCollapse" type="button" title="Recolher menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/><path d="M4 4v16"/></svg><span>Recolher menu</span>
+    </button>
+  </div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<div class="content">
+<!-- topo (só no celular) -->
+<div class="mtop" id="mtop">
+  <button class="menu-btn" id="btnMenu" type="button" aria-label="Abrir menu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <div class="brand">
+    <div class="brand-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg></div>
+    <div class="brand-text"><b>EMOTORS</b><small>Etiquetas</small></div>
+  </div>
+  <span class="dot" id="connDotM"></span>
+</div>
+
+<main>
+  <!-- ================= CRIAR ================= -->
+  <section id="viewCriar" class="view">
+    <div class="page-head anim">
+      <div>
+        <h1>Criar etiqueta</h1>
+        <p>Digite até 15 caracteres em cada uma das 4 linhas.</p>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg></div>
+          <div><b class="statEtq">0</b><small>etiquetas salvas</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="create">
+      <div class="card anim">
+        <div class="card-head">
+          <h2 class="card-title">
+            <span class="step"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+            <span id="editorTitle">Nova etiqueta</span>
+          </h2>
+          <span class="badge" id="editorBadge" hidden></span>
+        </div>
+        <div class="card-body">
+          <div class="stage editor" id="editorStage">
+            <div class="label-wrap">
+              <div class="label"><div class="frame" id="frame"></div></div>
+            </div>
+            <div class="stage-info">
+              <span class="pos" id="pos">Linha <b>1</b> · Coluna <b>1</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card side anim">
+        <div class="card-body">
+          <p class="section-label">Nome da ETQ.</p>
+          <input class="input" id="descricao" maxlength="80" placeholder="ex: Faltando carenagem">
+
+          <div class="side-actions">
+            <button class="btn lg block" id="btnSalvar" type="button">
+              <span class="spin"></span>
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Salvar etiqueta
+            </button>
+            <button class="btn outline block" id="btnNovo" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nova / Limpar
+            </button>
+          </div>
+
+          <div class="divider"></div>
+
+          <p class="section-label">Atalhos</p>
+          <ul class="shortcuts">
+            <li><span>Navegar</span><span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></span></li>
+            <li><span>Próxima linha</span><span><kbd>Enter</kbd></span></li>
+            <li><span>Apagar</span><span><kbd>Backspace</kbd></span></li>
+            <li><span>Colar texto</span><span><kbd>Ctrl</kbd><kbd>V</kbd></span></li>
+            <li><span>Salvar</span><span><kbd>Ctrl</kbd><kbd>S</kbd></span></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= IMPRIMIR ================= -->
+  <section id="viewImprimir" class="view" hidden>
+    <div class="page-head anim">
+      <div>
+        <h1>Imprimir etiqueta</h1>
+        <p>Escolha uma etiqueta salva, o tamanho e a impressora.</p>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg></div>
+          <div><b class="statEtq">0</b><small>etiquetas salvas</small></div>
+        </div>
+        <div class="stat">
+          <div class="stat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg></div>
+          <div><b id="statImp">0</b><small>impressoras</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="print">
+      <!-- 1. Lista -->
+      <div class="card list-card anim">
+        <div class="card-head">
+          <h2 class="card-title"><span class="step">1</span>Etiquetas salvas</h2>
+        </div>
+        <div class="card-body list-search">
+          <div class="input-ic">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="input" id="busca" placeholder="Buscar por texto ou descrição…">
+          </div>
+        </div>
+        <div class="list" id="lista"></div>
+      </div>
+
+      <!-- 2. Configurar e imprimir -->
+      <div class="card anim">
+        <div class="card-head">
+          <h2 class="card-title"><span class="step">2</span>Configurar e imprimir</h2>
+          <div class="sel-actions" id="selActions" hidden>
+            <button class="btn outline sm" id="btnEditar" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Editar
+            </button>
+            <button class="btn danger sm" id="btnExcluir" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>Excluir
+            </button>
+          </div>
+        </div>
+
+        <div class="placeholder" id="semSelecao">
+          <div>
+            <div class="ill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg></div>
+            <b>Nenhuma etiqueta selecionada</b>
+            Escolha uma etiqueta na lista ao lado para visualizar e imprimir.
+          </div>
+        </div>
+
+        <div id="selecao" hidden>
+          <div class="card-body">
+            <div class="sel-title"><span id="selDesc"></span><small id="selId"></small></div>
+            <div class="stage">
+              <div class="label-wrap" id="previewWrap" data-size="m">
+                <div class="label"><div class="frame" id="preview"></div></div>
+              </div>
+            </div>
+
+            <div class="block-gap">
+              <p class="section-label">Tamanho</p>
+              <div class="opts sizes" id="sizeOpts">
+                <button type="button" class="opt" data-size="m">
+                  <span class="opt-ic"><span class="mini-label m"></span></span>
+                  <span><b>Média (M)</b><small>75 × 45 mm</small></span>
+                </button>
+                <button type="button" class="opt" data-size="g">
+                  <span class="opt-ic"><span class="mini-label g"></span></span>
+                  <span><b>Grande (G)</b><small>100 × 63 mm</small></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <p class="section-label">Impressora</p>
+                <div class="combo" id="impCombo">
+                  <button type="button" class="combo-btn" id="impBtn" aria-haspopup="listbox" aria-expanded="false">
+                    <span class="opt-ic"></span>
+                    <span class="combo-val" id="impVal"></span>
+                    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <div class="combo-panel" id="impPanel" hidden>
+                    <div class="input-ic">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                      <input class="input" id="impBusca" placeholder="Digite o ID da impressora…" autocomplete="off" role="combobox" aria-controls="impOpts">
+                    </div>
+                    <div class="combo-list" id="impOpts" role="listbox"></div>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <p class="section-label">Quantidade</p>
+                <div class="stepper">
+                  <button type="button" id="qtyMenos" aria-label="Diminuir">−</button>
+                  <input id="quantidade" type="number" min="1" max="500" value="1" aria-label="Quantidade">
+                  <button type="button" id="qtyMais" aria-label="Aumentar">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="print-foot">
+            <div class="lay"><small>Layout Loftware</small><code id="layoutName">—</code></div>
+            <button class="btn lg" id="btnImprimir" type="button">
+              <span class="spin"></span>
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>Imprimir
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SERIALIZADAS (manufatura) ================= -->
+  <section id="viewSerializadas" class="view" hidden>
+    <div class="page-head anim">
+      <div>
+        <h1>Etiquetas da produção</h1>
+        <p>Escolha o cliente e a etiqueta, informe a impressora e imprima.</p>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg></div>
+          <div><b id="statSerial">0</b><small>impressas hoje</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="serial">
+      <!-- Formulário -->
+      <div class="card anim" id="serialForm">
+        <div class="srow" id="rowCliente">
+          <h2 class="card-title"><span class="step">1</span>Cliente</h2>
+          <div class="opts tiles" id="clienteOpts"></div>
+        </div>
+
+        <div class="srow" id="rowTipo">
+          <h2 class="card-title"><span class="step">2</span>Etiqueta</h2>
+          <div class="opts tiles" id="tipoOpts"></div>
+        </div>
+
+        <!-- Só aparece quando a etiqueta "Pneu" está selecionada -->
+        <div class="srow" id="rowPneu" hidden>
+          <h2 class="card-title"><span class="step">3</span>Tipo de pneus</h2>
+          <div class="pneu-grid">
+            <div>
+              <p class="section-label">Tipo</p>
+              <div class="combo" id="pneuTipo"></div>
+            </div>
+            <div>
+              <p class="section-label">Modelo</p>
+              <div class="combo" id="pneuModelo"></div>
+            </div>
+            <div>
+              <p class="section-label">Cor do modelo</p>
+              <div class="combo" id="pneuCor"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="srow" id="rowEnvio">
+          <h2 class="card-title"><span class="step" id="stepEnvio">3</span>Impressora e quantidade</h2>
+          <div class="srow-send">
+            <div>
+              <p class="section-label">Impressora</p>
+              <div class="input-ic">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+                <input class="input big" id="serialImp" type="number" min="1" step="1" placeholder="Nº da impressora" inputmode="numeric">
+              </div>
+            </div>
+            <div>
+              <p class="section-label">Quantidade</p>
+              <div class="stepper">
+                <button type="button" id="sQtyMenos" aria-label="Diminuir">−</button>
+                <input id="serialQtd" type="number" min="1" max="9999" value="1" aria-label="Quantidade">
+                <button type="button" id="sQtyMais" aria-label="Aumentar">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumo da impressão -->
+      <div class="resumo anim" id="resumo">
+        <p class="resumo-label">Resumo da impressão</p>
+        <div class="resumo-hero">
+          <span class="resumo-ic" id="rIcone"></span>
+          <div>
+            <b id="rTitulo">—</b>
+            <small id="rSub"></small>
+          </div>
+        </div>
+        <dl class="resumo-grid">
+          <div><dt>Cliente</dt><dd id="rCliente">—</dd></div>
+          <div><dt>Etiqueta</dt><dd id="rTipo">—</dd></div>
+          <div class="full" id="rPneuBox" hidden><dt>Modelo e cor do pneu</dt><dd id="rPneu">—</dd></div>
+          <div><dt>Quantidade</dt><dd id="rQtd">1</dd></div>
+          <div><dt>Impressora</dt><dd id="rImp">—</dd></div>
+        </dl>
+        <button class="btn lg block" id="btnSerial" type="button">
+          <span class="spin"></span>
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>Imprimir
+        </button>
+      </div>
+    </div>
+  </section>
+</main>
+</div><!-- /content -->
+</div><!-- /app -->
+
+<div class="toasts" id="toasts"></div>
+
+<!-- Ordem importa: config -> core -> api -> telas -> app -->
+<script src="js/config.js?v=4"></script>
+<script src="js/core.js?v=4"></script>
+<script src="js/api.js?v=4"></script>
+<script src="js/editor.js?v=4"></script>
+<script src="js/impressoras.js?v=4"></script>
+<script src="js/imprimir.js?v=4"></script>
+<script src="js/serializadas.js?v=15"></script>
+<script src="js/app.js?v=4"></script>
+</body>
+</html>

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>e-Motors | Impressão de Etiquetas</title>
+
+    <link
+        rel="stylesheet"
+        href="style.css"
+    >
+
+</head>
+
+
+<body>
+
+
+    <!-- ===================================================== -->
+    <!-- CABEÇALHO DO SISTEMA                                  -->
+    <!-- ===================================================== -->
+
+    <header class="header">
+
+        <div class="header-left">
+
+            <div class="logo-text">
+
+                <span class="logo-name">
+                    e-Motors
+                </span>
+
+                <span class="logo-divider">
+                    |
+                </span>
+
+                <span class="logo-module">
+                    Etiquetas
+                </span>
+
+            </div>
+
+        </div>
+
+
+    </header>
+
+
+
+    <!-- ===================================================== -->
+    <!-- CONTEÚDO PRINCIPAL                                    -->
+    <!-- ===================================================== -->
+
+    <main class="main-container">
+
+
+        <!-- ============================================= -->
+        <!-- TÍTULO DA PÁGINA                              -->
+        <!-- ============================================= -->
+
+        <section class="page-header">
+
+            <div>
+
+                <span class="page-label">
+                    PRODUÇÃO
+                </span>
+
+                <h1>
+                    Impressão de Etiquetas
+                </h1>
+            </div>
+
+        </section>
+
+
+
+        <!-- ============================================= -->
+        <!-- FORMULÁRIO PRINCIPAL                          -->
+        <!-- ============================================= -->
+
+        <section class="card form-card">
+
+
+            <div class="card-header">
+
+            </div>
+
+
+
+            <div class="form-grid">
+
+
+                <!-- ===================================== -->
+                <!-- CLIENTE                               -->
+                <!-- ===================================== -->
+
+                <div class="input-group">
+
+                    <label for="customerName">
+
+                        Cliente
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+
+                    <div class="select-wrapper">
+
+                        <select
+                            id="customerName"
+                            name="customerName"
+                        >
+
+                            <option
+                                value=""
+                                selected
+                                disabled
+                            >
+                                Selecione o cliente
+                            </option>
+
+                            <option value="GAZIN">
+                                GAZIN
+                            </option>
+
+                            <option value="YADEA">
+                                YADEA
+                            </option>
+
+                            <option value="MOTOCHEFE">
+                                MOTOCHEFE
+                            </option>
+
+                            <option value="LEVAMOTORS">
+                                LEVAMOTORS
+                            </option>
+
+                            <option value="BRANCA">
+                                LINHA BRANCA
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- ===================================== -->
+                <!-- TIPO / MODELO                         -->
+                <!-- ===================================== -->
+
+                <div class="input-group">
+
+                    <label for="nextNumberName">
+
+                        Tipo de Etiqueta
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+
+                    <div class="select-wrapper">
+
+                        <select
+                            id="nextNumberName"
+                            name="nextNumberName"
+                        >
+
+                            <option
+                                value=""
+                                selected
+                                disabled
+                            >
+                                Selecione o tipo
+                            </option>
+
+                            <option value="BATERIA">
+                                BATERIA
+                            </option>
+
+                            <option value="CONTROLADORA">
+                                CONTROLADORA
+                            </option>
+
+                            <option value="KIT">
+                                KIT
+                            </option>
+
+                            <option value="CARREGADOR">
+                                CARREGADOR
+                            </option>
+
+                            <option value="VCU">
+                                VCU
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- ===================================== -->
+                <!-- QUANTIDADE                            -->
+                <!-- ===================================== -->
+
+                <div class="input-group">
+
+                    <label for="numberOfResults">
+
+                        Quantidade
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+
+                    <input
+                        id="numberOfResults"
+                        name="numberOfResults"
+                        type="number"
+                        value="1"
+                        min="1"
+                        max="9999"
+                        step="1"
+                    >
+
+                </div>
+
+                <div class="input-group">
+
+                    <label for="printerNumber">
+
+                        Número da Impressora
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+                    <input
+                        id="printerNumber"
+                        name="printerNumber"
+                        type="number"
+                        min="1"
+                        step="1"
+                        placeholder="Ex: 63"
+                    >
+
+                </div>
+
+            </div>
+
+            
+
+
+
+            <!-- ========================================= -->
+            <!-- BOTÃO DE ENVIO                            -->
+            <!-- ========================================= -->
+
+            <div class="form-actions">
+
+                <button
+                    id="btnImprimir"
+                    class="btn-primary"
+                    type="button"
+                    onclick="imprimirEtiqueta()"
+                >
+
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+
+                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+
+                        <rect
+                            x="6"
+                            y="14"
+                            width="12"
+                            height="8"
+                        ></rect>
+
+                    </svg>
+
+                    Gerar Etiquetas
+
+                </button>
+
+            </div>
+
+
+
+            <!-- ========================================= -->
+            <!-- MENSAGENS DO SISTEMA                      -->
+            <!-- ========================================= -->
+
+            <div
+                id="message"
+                class="message"
+            ></div>
+
+
+        </section>
+
+
+
+        <!-- ============================================= -->
+        <!-- RODAPÉ                                        -->
+        <!-- ============================================= -->
+
+        <footer class="footer">
+
+            <span>
+                e-Motors
+            </span>
+
+            <span class="footer-separator">
+                •
+            </span>
+
+            <span>
+                Manaus
+            </span>
+
+        </footer>
+
+
+    </main>
+
+
+
+    <!-- ===================================================== -->
+    <!-- JAVASCRIPT                                             -->
+    <!-- ===================================================== -->
+
+    <script src="script.js"></script>
+
+
+</body>
+
+</html>

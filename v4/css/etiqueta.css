@@ -1,0 +1,79 @@
+/* =====================================================
+   ETIQUETA — palco, simulação da etiqueta, grid e animações
+   (usado no editor e na pré-visualização de impressão)
+   ===================================================== */
+
+.stage {
+  position: relative; overflow: hidden; border-radius: 20px; padding: 52px 28px 60px;
+  background: radial-gradient(circle at 30% 0%, #f5f8fc 0%, var(--navy-soft) 60%, #dfe8f4 100%);
+}
+.stage::before {
+  content: ""; position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(29, 78, 137, .16) 1px, transparent 1px); background-size: 20px 20px;
+  mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 85%);
+}
+@media (max-width: 760px) { .stage { padding: 28px 10px 34px; } }
+
+/* Tamanho: M = 75x45 | G = 100x63 */
+.label-wrap { position: relative; width: min(100%, 700px); margin: 0 auto; container-type: inline-size; transition: width .45s var(--ease); }
+.label-wrap[data-size="g"] { width: min(100%, 760px); }
+.label-wrap::after {
+  content: ""; position: absolute; left: 12%; right: 12%; bottom: -26px; height: 18px; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(11, 37, 69, .28), transparent 70%); animation: shadow 6s ease-in-out infinite;
+}
+.label {
+  position: relative; width: 100%; aspect-ratio: 75 / 45; background: #fff; border-radius: 3cqw; padding: 3.4cqw;
+  box-shadow: 0 0 0 1px rgba(11, 37, 69, .12), 0 30px 50px -28px rgba(11, 37, 69, .45);
+  transition: aspect-ratio .45s var(--ease); animation: float 6s ease-in-out infinite;
+}
+.label-wrap[data-size="g"] .label { aspect-ratio: 100 / 63; }
+@keyframes float { 50% { transform: translateY(-7px); } }
+@keyframes shadow { 50% { transform: scale(.88); opacity: .7; } }
+
+.frame { height: 100%; border: .4cqw solid #111; border-radius: .6cqw; display: grid; grid-template-rows: repeat(4, 1fr); padding: 1.6cqw 3.6cqw; }
+.row { display: grid; grid-template-columns: repeat(15, 1fr); position: relative; border-radius: 1cqw; transition: background .3s var(--ease); }
+
+/* Números das linhas (só no editor) */
+.editor .row::before {
+  content: attr(data-n); position: absolute; left: -3.1cqw; top: 50%; width: 2.4cqw; height: 2.4cqw; margin-top: -1.2cqw;
+  border-radius: 50%; display: grid; place-items: center; font: 700 1.4cqw var(--font); color: #a9b6c8;
+  transition: background .3s, color .3s, transform .3s var(--ease);
+}
+.editor .frame:focus-within .row.active { background: linear-gradient(90deg, rgba(29, 78, 137, .09), rgba(29, 78, 137, .03)); }
+.editor .frame:focus-within .row.active::before { background: var(--navy); color: #fff; transform: scale(1.15); }
+
+/* Células (editor) e caracteres (pré-visualização) */
+.ch, .cell { display: grid; place-items: center; width: 100%; height: 100%; min-width: 0; font: 700 8.4cqw/1 var(--mono); color: #111; }
+.cell { border: 0; padding: 0; margin: 0; background: transparent; text-align: center; caret-color: transparent; outline: none; border-radius: .9cqw; cursor: text; transition: background .2s; }
+.cell:hover { background: rgba(29, 78, 137, .05); }
+.cell::placeholder { color: #d3dbe7; opacity: 1; font-weight: 400; }
+.cell:focus { background: rgba(29, 78, 137, .13); box-shadow: inset 0 -.55cqw 0 var(--navy-3); animation: caret 1.1s steps(1) infinite; }
+@keyframes caret { 50% { box-shadow: inset 0 -.55cqw 0 transparent; } }
+.cell.pop { animation: pop .32s var(--ease); }
+@keyframes pop { 0% { transform: scale(1.5) translateY(-12%); color: var(--navy-4); opacity: .3; } 100% { transform: none; } }
+.ch { animation: chin .5s var(--ease) both; }
+@keyframes chin { from { opacity: 0; transform: translateY(35%); } }
+
+/* Indicador de linha/coluna */
+.stage-info { position: relative; display: flex; justify-content: center; margin-top: 34px; }
+.pos {
+  display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 999px; font-size: 12px; color: var(--ink-2);
+  background: rgba(255, 255, 255, .85); box-shadow: 0 4px 12px -6px rgba(11, 37, 69, .3);
+}
+.pos b { color: var(--navy); font-weight: 800; display: inline-block; min-width: 1.2em; text-align: center; }
+
+/* Carimbo "salvo" */
+.stamp {
+  position: absolute; left: 50%; top: 50%; width: 110px; height: 110px; margin: -55px 0 0 -55px; z-index: 5; border-radius: 50%;
+  background: var(--grad); color: #fff; display: grid; place-items: center; box-shadow: 0 20px 40px -10px rgba(11, 37, 69, .6);
+  animation: stamp 1.3s var(--ease) forwards; pointer-events: none;
+}
+.stamp svg { width: 50px; height: 50px; stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .4s .25s ease-out forwards; }
+@keyframes stamp { 0% { transform: scale(.3); opacity: 0; } 25% { transform: scale(1.08); opacity: 1; } 35% { transform: scale(1); } 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.85); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* Impressão: a etiqueta sai e volta */
+.label-wrap.printing { animation: printout .8s cubic-bezier(.55, 0, .75, .3) forwards; }
+.label-wrap.print-in { animation: printin .7s var(--ease); }
+@keyframes printout { 20% { transform: translateY(-4%); } 100% { transform: translateY(140%) rotate(2deg); opacity: 0; } }
+@keyframes printin { from { transform: translateY(-140%); opacity: 0; } }
